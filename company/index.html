@@ -864,13 +864,19 @@ function build3D(){
  const stage=$("stage"),R=new THREE.WebGLRenderer({antialias:!coarse,powerPreference:"high-performance"});R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.setClearColor(0xbcd9f0);
  R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.shadowMap.enabled=!coarse;R.shadowMap.type=THREE.PCFSoftShadowMap;
  stage.prepend(R.domElement);$("load3d").remove();
- const sc=new THREE.Scene();sc.fog=new THREE.Fog(0xd6e6f2,90,260);
+ const sc=new THREE.Scene();
+ try{const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene(),room=new THREE.Mesh(new THREE.BoxGeometry(30,12,30),new THREE.MeshBasicMaterial({color:0x8a8f96,side:THREE.BackSide}));es.add(room);
+  const lp=(x,y,z,w,h,d,k)=>{const m=new THREE.MeshBasicMaterial({color:0xffffff});m.color.multiplyScalar(k);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);es.add(b)};
+  lp(0,5.8,0,10,.2,10,6);lp(-14.8,2,0,.2,4,14,3);lp(14.8,2,0,.2,4,14,2.2);lp(0,2,-14.8,14,4,.2,2.5);const fl=new THREE.Mesh(new THREE.BoxGeometry(30,.1,30),new THREE.MeshBasicMaterial({color:0x6b5a48}));fl.position.y=-5.9;es.add(fl);
+  sc.environment=pm.fromScene(es,.04).texture;pm.dispose()}catch(e){}sc.fog=new THREE.Fog(0xd6e6f2,90,260);
  const cam=new THREE.PerspectiveCamera(60,1,.1,240);
  const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=1.4;ctl.minDistance=6;ctl.maxDistance=95;ctl.enabled=false;
- sc.add(new THREE.HemisphereLight(0xe6f2ff,0xcbb894,1.3));
- const sun=new THREE.DirectionalLight(0xfff6e6,1.55);sun.position.set(18,40,24);sun.castShadow=!coarse;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:26,bottom:-26,far:100});sc.add(sun);
- const mats={},M=(c,o)=>{const k=c+(o?JSON.stringify(o):"");return mats[k]||(mats[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{})))};
- const GOLD=M(0xd4af37,{metalness:.85,roughness:.28}),CHROME=M(0xcfd3d8,{metalness:.9,roughness:.2}),LEATHER=M(0x161616,{roughness:.45}),WALNUT=M(0x3a2418,{roughness:.45}),OAK=M(0xc9a57a,{roughness:.55});
+ sc.add(new THREE.HemisphereLight(0xe6f2ff,0xcbb894,.75));
+ const sun=new THREE.DirectionalLight(0xfff6e6,1.35);sun.position.set(18,40,24);sun.castShadow=!coarse;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-30,right:30,top:26,bottom:-26,far:100});sc.add(sun);
+ const SKINSET=[0xd9a77f,0xc28e6a,0xe5b893,0xb07d5b,0xf0c8a5],mats={},M=(c,o)=>{if(!o&&SKINSET.includes(c))o={roughness:.48,emissive:0x2a1006,emissiveIntensity:.12};const k=c+(o?JSON.stringify(o):"");return mats[k]||(mats[k]=new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{})))};
+ const GOLD=M(0xd4af37,{metalness:.85,roughness:.28}),CHROME=M(0xcfd3d8,{metalness:.9,roughness:.2}),LEATHER=M(0x161616,{roughness:.45}),WALNUT=new THREE.MeshStandardMaterial({map:woodTex("#5a3622","#2f1a0e"),roughness:.38,metalness:.05}),OAK=new THREE.MeshStandardMaterial({map:woodTex("#d2ae80","#a37c52"),roughness:.5});
+ function woodTex(a,b){const c=document.createElement("canvas");c.width=256;c.height=256;const g=c.getContext("2d");g.fillStyle=a;g.fillRect(0,0,256,256);for(let i=0;i<70;i++){g.strokeStyle=b;g.globalAlpha=.08+Math.random()*.22;g.lineWidth=.6+Math.random()*2.4;g.beginPath();let y=Math.random()*256;g.moveTo(0,y);for(let x=0;x<=256;x+=16){y+=(Math.random()-.5)*5;g.lineTo(x,y)}g.stroke()}g.globalAlpha=1;const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+ const carpetTex=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");const d=g.createImageData(128,128);for(let i=0;i<d.data.length;i+=4){const v=200+Math.random()*55;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}g.putImageData(d,0,0);g.strokeStyle="rgba(255,255,255,.35)";g.lineWidth=3;g.strokeRect(8,8,112,112);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t})(),CM={};
  const G={},geo=(k,f)=>G[k]||(G[k]=f());
  let P=sc;const into=g=>P=g;
  const mesh=(g,m,x,y,z,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=!coarse;(p||P).add(o);return o};
@@ -927,7 +933,7 @@ function build3D(){
   const ring=new THREE.Mesh(geo("tor"+r,()=>new THREE.TorusGeometry(r,.05,8,40)),GOLD);ring.rotation.x=Math.PI/2;g.add(ring);
   const bm=new THREE.MeshStandardMaterial({color:0xfff6e0,emissive:0xffd9a0,emissiveIntensity:1.6});for(let i=0;i<10;i++){const a=i/10*Math.PI*2;const b=new THREE.Mesh(geo("bulb",()=>new THREE.SphereGeometry(.09,6,5)),bm);b.position.set(Math.cos(a)*r,-.08,Math.sin(a)*r);g.add(b)}
   const c2=new THREE.Mesh(geo("tor"+r*.55,()=>new THREE.TorusGeometry(r*.55,.04,8,30)),GOLD);c2.rotation.x=Math.PI/2;c2.position.y=-.35;g.add(c2)};
- const rug=(x,z,w,d,c)=>{box(w+.3,.02,d+.3,GOLD,x,.125,z);box(w,.025,d,c,x,.14,z)};
+ const rug=(x,z,w,d,c)=>{box(w+.3,.02,d+.3,GOLD,x,.125,z);box(w,.025,d,CM[c]||(CM[c]=new THREE.MeshStandardMaterial({color:c,map:carpetTex,roughness:1})),x,.14,z)};
  const plant=(x,z,s=1.2)=>{cyl(.32*s,.24*s,.6*s,GOLD,x,.32*s,z);sph(.5*s,0x2f7a45,x,1.05*s,z);sph(.4*s,0x3f8f55,x+.24*s,1.32*s,z-.1*s);sph(.34*s,0x2a6a3e,x-.22*s,1.28*s,z+.14*s);sph(.3*s,0x4fa865,x,1.55*s,z);block(x,z,.8*s,.8*s)};
  const art=(x,z,ry,c1,c2)=>{const g=new THREE.Group();g.position.set(x,2.2,z);g.rotation.y=ry;P.add(g);box(2.2,1.5,.08,GOLD,0,0,0,g);box(2,1.3,.03,c1,0,0,.05,g);sph(.4,c2,-.4,.1,.07,g,1,1,.1);sph(.25,0xffffff,.5,-.2,.07,g,1,1,.1)};
  const sofa=(x,z,ry,c,len=3)=>{const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;P.add(g);box(len,.42,1.05,c,0,.36,0,g);box(len,.7,.25,c,0,.78,.42,g);box(.25,.55,1.05,c,-len/2+.12,.6,0,g);box(.25,.55,1.05,c,len/2-.12,.6,0,g);for(let k=0;k<Math.floor(len);k++)box(.9,.16,.85,c,-len/2+.6+k*.95,.64,-.04,g);
@@ -949,15 +955,15 @@ function build3D(){
    if(seated){box(.36,.14,.56,pants,0,.55,-.14,p);mesh(geo("sk1",()=>new THREE.CylinderGeometry(.2,.26,.48,CS)),M(pants),0,.28,-.38,p)}
    else{const sk=mesh(geo("sk2",()=>new THREE.CylinderGeometry(.19,.34,.86,CS)),M(pants),0,.43,0,p);for(const sx of[-.09,.09]){const l=new THREE.Group();l.position.set(sx,.86,0);box(.01,.01,.01,pants,0,-.4,0,l);p.add(l);legs.push(l)}}
    box(.14,.06,.24,0x1a1a1a,-.08,.03,seated?-.5:-.06,p);box(.14,.06,.24,0x1a1a1a,.08,.03,seated?-.5:-.06,p)}
-  else{if(seated){for(const sx of[-.12,.12]){box(.17,.15,.52,pants,sx,.55,-.13,p);box(.15,.5,.16,pants,sx,.29,-.38,p);box(.17,.09,.3,0x141414,sx,.045,-.46,p)}}
-   else for(const sx of[-.12,.12]){const l=new THREE.Group();l.position.set(sx,.86,0);box(.17,.82,.18,pants,0,-.41,0,l);box(.18,.09,.32,0x141414,0,-.84,-.06,l);p.add(l);legs.push(l)}}
+  else{if(seated){for(const sx of[-.11,.11]){const th=cyl(.09,.078,.5,pants,sx,.56,-.13,p);th.rotation.x=Math.PI/2;sph(.078,pants,sx,.56,-.38,p);cyl(.072,.056,.5,pants,sx,.31,-.39,p);sph(.075,0x141414,sx,.05,-.45,p,1,.55,1.75)}}
+   else for(const sx of[-.11,.11]){const l=new THREE.Group();l.position.set(sx,.86,0);cyl(.092,.072,.44,pants,0,-.22,0,l);sph(.074,pants,0,-.44,0,l);cyl(.072,.056,.4,pants,0,-.64,0,l);sph(.075,0x141414,0,-.85,-.06,l,1,.55,1.75);p.add(l);legs.push(l)}}
   const hy=seated?.62:.88;
   // torso
   const tor=mesh(geo("tor"+f,()=>new THREE.CylinderGeometry(f?.19:.23,f?.2:.22,.64,CS)),M(exec?SUIT[i%3]:top),0,hy+.32,0,p);tor.scale.set(sw*(f?1:1.05),1,.72);
   if(f){sph(.2,exec?SUIT[i%3]:top,0,hy+.05,0,p,1.1,.5,.85)}
   if(exec){box(.12,.42,.02,0xf4f4f4,0,hy+.42,-.17,p);box(.05,.36,.025,[0x8a2a3a,0x2a4a8a,0xd4af37][i%3],0,hy+.4,-.185,p)}
   for(const sx of[-1,1]){sph(.11,exec?SUIT[i%3]:top,sx*.25*sw,hy+.58,0,p,1,.9,.9);
-   const a=new THREE.Group();a.position.set(sx*.29*sw,hy+.57,0);cyl(.075,.065,.33,exec?SUIT[i%3]:top,0,-.17,0,a,12);cyl(.06,.052,.27,f&&!exec?top:sk,0,-.45,0,a,12);sph(.06,sk,0,-.62,0,a,1,1.25,.75);p.add(a);arms.push(a);
+   const a=new THREE.Group();a.position.set(sx*.29*sw,hy+.57,0);cyl(.075,.065,.33,exec?SUIT[i%3]:top,0,-.17,0,a);sph(.066,exec?SUIT[i%3]:top,0,-.33,0,a);cyl(.062,.05,.27,f&&!exec?top:sk,0,-.46,0,a);sph(.06,sk,0,-.62,0,a,1,1.25,.75);p.add(a);arms.push(a);
    if(seated){a.rotation.x=-1.12;a.rotation.z=sx>0?-.14:.14}}
   // neck + head
   cyl(.07,.08,.13,sk,0,hy+.72,0,p,12);
