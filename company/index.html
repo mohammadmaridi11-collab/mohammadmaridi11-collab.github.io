@@ -460,9 +460,13 @@ const GMODEL="gemini-flash-latest";
 async function gkey(){if(GKEY)return GKEY;const k=prompt("الصق مفتاح Gemini API (من aistudio.google.com/apikey).\nما بينحفظ: بيطلبه كل مرة بتفتح التطبيق.");if(!k||!k.trim())throw{code:"nokey"};GKEY=k.trim();return GKEY}
 const b64=b=>new Promise((r,j)=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(",")[1]);f.onerror=j;f.readAsDataURL(b)});
 const gSchema=s=>s&&s.properties&&Object.keys(s.properties).length?s:undefined;
-async function gCall(contents,extra){const key=await gkey();let r;try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+GMODEL+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({contents},extra||{}))})}catch(e){throw{code:"net"}}
- if(r.status===429)throw{code:"rate_limited"};if(r.status===400||r.status===401||r.status===403){GKEY=null;throw{code:"badkey"}}if(!r.ok)throw{code:"http_"+r.status};
- const j=await r.json();const c=j.candidates&&j.candidates[0];return (c&&c.content&&c.content.parts)||[]}
+const GMODELS=["gemini-flash-latest","gemini-2.5-flash","gemini-2.0-flash","gemini-flash-lite-latest"];
+async function gCall(contents,extra){const key=await gkey();let last={code:"busy"};
+ for(let round=0;round<2;round++)for(const m of GMODELS){let r;try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+m+":generateContent?key="+encodeURIComponent(key),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({contents},extra||{}))})}catch(e){last={code:"net"};continue}
+  if(r.ok){const j=await r.json();const c=j.candidates&&j.candidates[0];return (c&&c.content&&c.content.parts)||[]}
+  if(r.status===400||r.status===401||r.status===403){let t="";try{t=await r.text()}catch(e){}if(/API key|API_KEY|PERMISSION/i.test(t)){GKEY=null;throw{code:"badkey"}}last={code:"http_"+r.status};continue}
+  last={code:r.status===429?"rate_limited":"busy"};if(r.status!==404)await new Promise(z=>setTimeout(z,1500))}
+ throw last}
 async function S(){if(SAMPLE)return SAMPLE;
  const f=async(text,opts={})=>{const tools=opts.tools||[];const decl=tools.length?[{functionDeclarations:tools.map(t=>{const d={name:t.name,description:t.description};const p=gSchema(t.inputSchema);if(p)d.parameters=p;return d})}]:undefined;
   const parts=[{text}];if(opts.images)for(const b of opts.images)parts.push({inlineData:{mimeType:b.type||"image/jpeg",data:await b64(b)}});
@@ -475,7 +479,7 @@ async function S(){if(SAMPLE)return SAMPLE;
   return{text:"(وقفت بعد خطوات كتير)"}};
  f.json=async(prompt)=>{const ps=await gCall([{role:"user",parts:[{text:prompt}]}],{generationConfig:{responseMimeType:"application/json"}});const t=ps.map(p=>p.text||"").join("");try{return JSON.parse(t)}catch(e){const m=t.match(/\{[\s\S]*\}/);if(m)return JSON.parse(m[0]);throw{code:"badjson"}}};
  f.limits=async()=>({images:true});SAMPLE=f;return SAMPLE}
-const errMsg=e=>e&&e.code==="nokey"?"لازم تلصق مفتاح Gemini لحتى يحكي الموظفين. اكبس إرسال كمان مرة.":e&&e.code==="badkey"?"مفتاح Gemini غلط أو مش شغّال. اكبس إرسال والصق المفتاح الصح.":e&&e.code==="net"?"ما في نت، أو جوجل ما رد. جرّب كمان مرة.":e&&e.code==="rate_limited"?"خلص الحد المجاني لمفتاح Gemini لهلأ. استنى شوي وجرّب.":e&&e.code==="none"?"الموظفين بيحكوا بس لما تفتح الصفحة من claude.ai.":e&&e.code==="rate_limited"?"خلص رصيدك من Claude لهلأ (كل رسالة لأي موظف بتنحسب من رصيد حسابك). الرصيد بيتجدد لحاله بعد كم ساعة، وبس يتجدد بيرجعوا يحكوا عادي.":e&&e.code==="timeout"?"طوّل كتير بالرد، اكبس إرسال كمان مرة.":e&&e.code==="not_granted"?"لازم توافق على استعمال Claude لحتى يحكي الموظفين.":"صار خطأ"+(e&&e.code?" ("+e.code+")":"")+"، جرّب كمان مرة.";
+const errMsg=e=>e&&e.code==="nokey"?"لازم تلصق مفتاح Gemini لحتى يحكي الموظفين. اكبس إرسال كمان مرة.":e&&e.code==="badkey"?"مفتاح Gemini غلط أو مش شغّال. اكبس إرسال والصق المفتاح الصح.":e&&e.code==="busy"?"سيرفرات جوجل مضغوطة هلأ، جرّب كمان دقيقة.":e&&e.code==="net"?"ما في نت، أو جوجل ما رد. جرّب كمان مرة.":e&&e.code==="rate_limited"?"خلص الحد المجاني لمفتاح Gemini لهلأ. استنى شوي وجرّب.":e&&e.code==="none"?"الموظفين بيحكوا بس لما تفتح الصفحة من claude.ai.":e&&e.code==="rate_limited"?"خلص رصيدك من Claude لهلأ (كل رسالة لأي موظف بتنحسب من رصيد حسابك). الرصيد بيتجدد لحاله بعد كم ساعة، وبس يتجدد بيرجعوا يحكوا عادي.":e&&e.code==="timeout"?"طوّل كتير بالرد، اكبس إرسال كمان مرة.":e&&e.code==="not_granted"?"لازم توافق على استعمال Claude لحتى يحكي الموظفين.":"صار خطأ"+(e&&e.code?" ("+e.code+")":"")+"، جرّب كمان مرة.";
 function studySummary(){const d=new Date(),days=[];for(let i=6;i>=0;i--){const x=new Date(d);x.setDate(d.getDate()-i);const k=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");const m=LIFE.log.filter(l=>l.date===k).reduce((a,l)=>a+l.min,0);days.push(k+": "+m+" دقيقة")}return days.join("، ")}
 function persona(e){
  const boss=e.lead?BY[e.lead]:null,ks=kids(e.id),RL=x=>x.id==="mansour"&&e.id!=="mansour"?"مساعد إداري":x.role;
