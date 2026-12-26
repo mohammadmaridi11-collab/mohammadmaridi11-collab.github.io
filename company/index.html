@@ -862,12 +862,12 @@ function build3D(){
  if(!window.THREE){$("load3d").textContent="ما قدر يحمّل المبنى، بس كل إشي تاني شغّال من الأزرار.";return}
  const coarse=matchMedia("(pointer:coarse)").matches,rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
  const stage=$("stage"),R=new THREE.WebGLRenderer({antialias:!coarse,powerPreference:"high-performance"});R.setPixelRatio(Math.min(devicePixelRatio,coarse?1.5:2));R.setClearColor(0xbcd9f0);
- R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.25;R.shadowMap.enabled=!coarse;R.shadowMap.type=THREE.PCFSoftShadowMap;
+ R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.0;R.shadowMap.enabled=!coarse;R.shadowMap.type=THREE.PCFSoftShadowMap;
  stage.prepend(R.domElement);$("load3d").remove();
  const sc=new THREE.Scene();
- try{const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene(),room=new THREE.Mesh(new THREE.BoxGeometry(30,12,30),new THREE.MeshBasicMaterial({color:0x8a8f96,side:THREE.BackSide}));es.add(room);
+ try{const pm=new THREE.PMREMGenerator(R),es=new THREE.Scene(),room=new THREE.Mesh(new THREE.BoxGeometry(30,12,30),new THREE.MeshBasicMaterial({color:0x3a3d42,side:THREE.BackSide}));es.add(room);
   const lp=(x,y,z,w,h,d,k)=>{const m=new THREE.MeshBasicMaterial({color:0xffffff});m.color.multiplyScalar(k);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);b.position.set(x,y,z);es.add(b)};
-  lp(0,5.8,0,10,.2,10,6);lp(-14.8,2,0,.2,4,14,3);lp(14.8,2,0,.2,4,14,2.2);lp(0,2,-14.8,14,4,.2,2.5);const fl=new THREE.Mesh(new THREE.BoxGeometry(30,.1,30),new THREE.MeshBasicMaterial({color:0x6b5a48}));fl.position.y=-5.9;es.add(fl);
+  lp(0,5.8,0,10,.2,10,2.2);lp(-14.8,2,0,.2,4,14,1.2);lp(14.8,2,0,.2,4,14,.9);const fl=new THREE.Mesh(new THREE.BoxGeometry(30,.1,30),new THREE.MeshBasicMaterial({color:0x6b5a48}));fl.position.y=-5.9;es.add(fl);
   sc.environment=pm.fromScene(es,.04).texture;pm.dispose()}catch(e){}sc.fog=new THREE.Fog(0xd6e6f2,90,260);
  const cam=new THREE.PerspectiveCamera(60,1,.1,240);
  const ctl=new THREE.OrbitControls(cam,R.domElement);ctl.enableDamping=true;ctl.maxPolarAngle=1.4;ctl.minDistance=6;ctl.maxDistance=95;ctl.enabled=false;
