@@ -874,7 +874,7 @@ const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_q1=new THREE.Quaternion()
 function rigAim(R,b,c,dx,dy,dz){if(!b||!c)return;b.updateWorldMatrix(true,true);const bp=b.getWorldPosition(_v1),cur=c.getWorldPosition(_v2).sub(bp).normalize();
  const dir=new THREE.Vector3(dx,dy,dz).normalize().applyQuaternion(R.inner.getWorldQuaternion(_q4));_q1.setFromUnitVectors(cur,dir);
  const pw=b.parent.getWorldQuaternion(_q2),bw=b.getWorldQuaternion(_q3);b.quaternion.copy(pw.invert().multiply(_q1.multiply(bw)))}
-function rigPose(R,mode,t){const B=R.b;
+function rigPose(R,mode,t){t=t||0;const B=R.b;
  if(mode==="sit"){rigAim(R,B.uL,B.lL,.06,-.08,1);rigAim(R,B.lL,B.fL,0,-1,.1);rigAim(R,B.uR,B.lR,-.06,-.08,1);rigAim(R,B.lR,B.fR,0,-1,.1);
   const k=t||0;rigAim(R,B.aL,B.eL,.18,-.85,.42);rigAim(R,B.eL,B.hL,-.05,-.2+k,1);rigAim(R,B.aR,B.eR,-.18,-.85,.42);rigAim(R,B.eR,B.hR,.05,-.2-k,1);return}
  const a=mode==="walk"?Math.sin(t)*.42:0,ab=Math.max(0,-Math.sin(t))*.5,bb=Math.max(0,Math.sin(t))*.5;
