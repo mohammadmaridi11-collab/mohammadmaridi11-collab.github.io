@@ -267,7 +267,7 @@ ol.steps{padding-inline-start:22px;margin:0}ol.steps li{margin-bottom:12px}ol.st
  <h3 style="margin-top:18px">⭐ المفضلة</h3><div id="jFav"></div>
  <div class="acts" style="margin-top:12px"><button data-emp="suhaib" id="jChat">احكي مع صهيب</button></div>
 </section>
-<section id="help" class="pg" hidden><p style="font-size:12px;color:var(--mute)">شخصية Wong (Rigged) من davisthegamelord على Sketchfab، برخصة CC Attribution. شخصيات Eric وCarla وClaudia من Renderpeople (موديلات مجانية).</p>
+<section id="help" class="pg" hidden><p style="font-size:12px;color:var(--mute)">شخصيات الشركة من Microsoft Rocketbox (© 2020 Microsoft، رخصة MIT)، معدّلة ومصغّرة. شخصية Wong (Rigged) من davisthegamelord على Sketchfab، برخصة CC Attribution. شخصيات Eric وCarla وClaudia من Renderpeople (موديلات مجانية).</p>
  <h2>دليل الاستعمال</h2>
  <p>إنت صاحب الشركة. بتحكي مع <b>تولين</b> بس، وهي بتوزّع على 3 مدراء، وكل مدير بيوزّع على فريقه.</p>
  <div class="flow">
@@ -861,16 +861,16 @@ fillSet();renderStaff();renderBoard();drawBell();drawPast();drawLife();drawRep()
 
 /* ================= 3D office ================= */
 /* ===== real 3D characters (rigged GLB) ===== */
-const RIGS={ready:false,m:[],f:[]},PROPS={};
+const RIGS={ready:false,m:[],f:[],vip:[]},PROPS={};
 const RIGBONES={uL:/^(upperleg_l|CC_Base_L_Thigh_\d+|mixamorig\d*:?LeftUpLeg(_\d+)?)$/,lL:/^(lowerleg_l|CC_Base_L_Calf_\d+|mixamorig\d*:?LeftLeg(_\d+)?)$/,fL:/^(foot_l|CC_Base_L_Foot_\d+|mixamorig\d*:?LeftFoot(_\d+)?)$/,uR:/^(upperleg_r|CC_Base_R_Thigh_\d+|mixamorig\d*:?RightUpLeg(_\d+)?)$/,lR:/^(lowerleg_r|CC_Base_R_Calf_\d+|mixamorig\d*:?RightLeg(_\d+)?)$/,fR:/^(foot_r|CC_Base_R_Foot_\d+|mixamorig\d*:?RightFoot(_\d+)?)$/,
  aL:/^(upperarm_l|CC_Base_L_Upperarm_\d+|mixamorig\d*:?LeftArm(_\d+)?)$/,eL:/^(lowerarm_l|CC_Base_L_Forearm_\d+|mixamorig\d*:?LeftForeArm(_\d+)?)$/,hL:/^(hand_l|CC_Base_L_Hand_\d+|mixamorig\d*:?LeftHand(_\d+)?)$/,aR:/^(upperarm_r|CC_Base_R_Upperarm_\d+|mixamorig\d*:?RightArm(_\d+)?)$/,eR:/^(lowerarm_r|CC_Base_R_Forearm_\d+|mixamorig\d*:?RightForeArm(_\d+)?)$/,hR:/^(hand_r|CC_Base_R_Hand_\d+|mixamorig\d*:?RightHand(_\d+)?)$/,hip:/^(hip|CC_Base_Hip_\d+|mixamorig\d*:?Hips(_\d+)?)$/};
 async function loadRigs(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader(),PR={},show=()=>{const l=$("load3d");if(!l)return;let a=0,b=0;for(const k in PR){a+=PR[k][0];b+=PR[k][1]||0}l.textContent="عم يحمّل الموظفين… "+(b?Math.min(99,Math.round(a/b*100)):0)+"%"},get=u=>new Promise((ok,no)=>L.load(u,ok,e=>{PR[u]=[e.loaded,e.total];show()},no));
- const list=[["m","chars/eric.glb",1.8],["m","chars/wong.glb",1.82],["f","chars/carla.glb",1.7],["f","chars/claudia.glb",1.68],["f","chars/girl.glb",1.68]];
- const res=await Promise.all(list.map(([g,u,h])=>get(u).then(gl=>({g,gl,h})).catch(()=>null)));
+ const list=[["m","chars/rb_boss.glb",1.85],["f","chars/rb_tulin.glb",1.72],["m","chars/rb_m1.glb",1.79],["m","chars/rb_m2.glb",1.82],["m","chars/rb_m3.glb",1.8],["m","chars/rb_m4.glb",1.77],["m","chars/rb_m5.glb",1.81],["m","chars/rb_m6.glb",1.78],["m","chars/rb_m7.glb",1.83],["m","chars/rb_m8.glb",1.8],["m","chars/rb_m9.glb",1.76],["f","chars/rb_f2.glb",1.7],["f","chars/rb_f3.glb",1.67],["f","chars/rb_f4.glb",1.66],["f","chars/rb_f5.glb",1.71],["f","chars/rb_f6.glb",1.69],["f","chars/rb_f7.glb",1.68]];
+ const res=await Promise.all(list.map(([g,u,h])=>get(u).then(gl=>({n:u.slice(9,-4),g,gl,h})).catch(()=>null)));
  res.forEach(r=>{if(!r)return;const s=r.gl.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3());
-  const k=r.h/Math.max(sz.y,sz.z);s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){o.material.side=THREE.FrontSide}}});RIGS[r.g].push({scene:s,k,minY:b.min.y,up:sz.z>sz.y})});
+  const k=r.h/Math.max(sz.y,sz.z);s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){if(!o.material.alphaTest)o.material.side=THREE.FrontSide}}});(r.n==="boss"||r.n==="tulin"?RIGS.vip:RIGS[r.g]).push({n:r.n,scene:s,k,minY:b.min.y,up:sz.z>sz.y})});
  RIGS.ready=RIGS.m.length+RIGS.f.length>0;
- try{const c=await get("chars/chair.glb");const s=c.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3()),ctr=b.getCenter(new THREE.Vector3());const k=1.15/sz.y;const w=new THREE.Group();s.position.set(-ctr.x,-b.min.y,-ctr.z);w.add(s);w.scale.setScalar(k);w.updateMatrixWorld(true);PROPS.chair=w}catch(e){}}
+ try{const c=await get("chars/chair2.glb");const s=c.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3()),ctr=b.getCenter(new THREE.Vector3());const k=1.15/sz.y;const w=new THREE.Group();s.position.set(-ctr.x,-b.min.y,-ctr.z);w.add(s);w.scale.setScalar(k);w.updateMatrixWorld(true);PROPS.chair=w}catch(e){}}
 const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_q4=new THREE.Quaternion();
 function rigAim(R,b,c,dx,dy,dz){if(!b||!c)return;b.updateWorldMatrix(true,true);const bp=b.getWorldPosition(_v1),cur=c.getWorldPosition(_v2).sub(bp).normalize();
  const dir=new THREE.Vector3(dx,dy,dz).normalize().applyQuaternion(R.inner.getWorldQuaternion(_q4));_q1.setFromUnitVectors(cur,dir);
@@ -882,7 +882,7 @@ function rigPose(R,mode,t){t=t||0;const B=R.b;
  rigAim(R,B.uL,B.lL,.04,-Math.cos(a),Math.sin(a));rigAim(R,B.lL,B.fL,0,-Math.cos(a-ab),Math.sin(a-ab));
  rigAim(R,B.uR,B.lR,-.04,-Math.cos(-a),Math.sin(-a));rigAim(R,B.lR,B.fR,0,-Math.cos(-a-bb),Math.sin(-a-bb));
  const s=a*.75;rigAim(R,B.aL,B.eL,.16,-Math.cos(-s),Math.sin(-s));rigAim(R,B.eL,B.hL,.08,-.92,.25+Math.max(0,-s));rigAim(R,B.aR,B.eR,-.16,-Math.cos(s),Math.sin(s));rigAim(R,B.eR,B.hR,-.08,-.92,.25+Math.max(0,s))}
-function rigPerson(e,i,seated,opt){const pool=RIGS[e.g==="f"?"f":"m"].length?RIGS[e.g==="f"?"f":"m"]:RIGS.m.concat(RIGS.f),T=pool[(i*7+(e.name||"").length)%pool.length];
+function rigPerson(e,i,seated,opt){const pool=RIGS[e.g==="f"?"f":"m"].length?RIGS[e.g==="f"?"f":"m"]:RIGS.m.concat(RIGS.f),nth=e.id?TEAM.filter(x=>x.g===e.g&&x.id!=="noura").indexOf(e):i,T=RIGS.vip.find(x=>x.n===(e.id==="noura"?"tulin":!e.id&&i===4?"boss":""))||pool[Math.max(0,nth)%pool.length];
  const p=new THREE.Group(),inner=new THREE.Group(),m=THREE.SkeletonUtils.clone(T.scene);inner.rotation.y=Math.PI;inner.add(m);p.add(inner);
  const k=T.k*(opt&&opt.big?1.06:1);m.scale.multiplyScalar(k);m.position.y=-T.minY*k;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false}});
  const B={};m.traverse(o=>{if(!o.isBone)return;for(const key in RIGBONES)if(!B[key]&&RIGBONES[key].test(o.name))B[key]=o});
