@@ -267,7 +267,7 @@ ol.steps{padding-inline-start:22px;margin:0}ol.steps li{margin-bottom:12px}ol.st
  <h3 style="margin-top:18px">⭐ المفضلة</h3><div id="jFav"></div>
  <div class="acts" style="margin-top:12px"><button data-emp="suhaib" id="jChat">احكي مع صهيب</button></div>
 </section>
-<section id="help" class="pg" hidden>
+<section id="help" class="pg" hidden><p style="font-size:12px;color:var(--mute)">شخصية Wong (Rigged) من davisthegamelord على Sketchfab، برخصة CC Attribution. شخصيات Eric وCarla وClaudia من Renderpeople (موديلات مجانية).</p>
  <h2>دليل الاستعمال</h2>
  <p>إنت صاحب الشركة. بتحكي مع <b>تولين</b> بس، وهي بتوزّع على 3 مدراء، وكل مدير بيوزّع على فريقه.</p>
  <div class="flow">
@@ -356,6 +356,8 @@ ol.steps{padding-inline-start:22px;margin:0}ol.steps li{margin-bottom:12px}ol.st
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
@@ -858,6 +860,37 @@ document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",
 fillSet();renderStaff();renderBoard();drawBell();drawPast();drawLife();drawRep();drawProj();drawInbox();
 
 /* ================= 3D office ================= */
+/* ===== real 3D characters (rigged GLB) ===== */
+const RIGS={ready:false,m:[],f:[]};
+const RIGBONES={uL:/^(upperleg_l|CC_Base_L_Thigh_\d+)$/,lL:/^(lowerleg_l|CC_Base_L_Calf_\d+)$/,fL:/^(foot_l|CC_Base_L_Foot_\d+)$/,uR:/^(upperleg_r|CC_Base_R_Thigh_\d+)$/,lR:/^(lowerleg_r|CC_Base_R_Calf_\d+)$/,fR:/^(foot_r|CC_Base_R_Foot_\d+)$/,
+ aL:/^(upperarm_l|CC_Base_L_Upperarm_\d+)$/,eL:/^(lowerarm_l|CC_Base_L_Forearm_\d+)$/,hL:/^(hand_l|CC_Base_L_Hand_\d+)$/,aR:/^(upperarm_r|CC_Base_R_Upperarm_\d+)$/,eR:/^(lowerarm_r|CC_Base_R_Forearm_\d+)$/,hR:/^(hand_r|CC_Base_R_Hand_\d+)$/,hip:/^(hip|CC_Base_Hip_\d+)$/};
+async function loadRigs(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader(),get=u=>new Promise((ok,no)=>L.load(u,ok,undefined,no));
+ const list=[["m","chars/eric.glb",1.8],["m","chars/wong.glb",1.82],["f","chars/carla.glb",1.7],["f","chars/claudia.glb",1.68]];
+ const res=await Promise.all(list.map(([g,u,h])=>get(u).then(gl=>({g,gl,h})).catch(()=>null)));
+ res.forEach(r=>{if(!r)return;const s=r.gl.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3());
+  const k=r.h/Math.max(sz.y,sz.z);s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){o.material.side=THREE.FrontSide}}});RIGS[r.g].push({scene:s,k,minY:b.min.y,up:sz.z>sz.y})});
+ RIGS.ready=RIGS.m.length+RIGS.f.length>0}
+const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_q4=new THREE.Quaternion();
+function rigAim(R,b,c,dx,dy,dz){if(!b||!c)return;b.updateWorldMatrix(true,true);const bp=b.getWorldPosition(_v1),cur=c.getWorldPosition(_v2).sub(bp).normalize();
+ const dir=new THREE.Vector3(dx,dy,dz).normalize().applyQuaternion(R.inner.getWorldQuaternion(_q4));_q1.setFromUnitVectors(cur,dir);
+ const pw=b.parent.getWorldQuaternion(_q2),bw=b.getWorldQuaternion(_q3);b.quaternion.copy(pw.invert().multiply(_q1.multiply(bw)))}
+function rigPose(R,mode,t){const B=R.b;
+ if(mode==="sit"){rigAim(R,B.uL,B.lL,.06,-.08,1);rigAim(R,B.lL,B.fL,0,-1,.1);rigAim(R,B.uR,B.lR,-.06,-.08,1);rigAim(R,B.lR,B.fR,0,-1,.1);
+  const k=t||0;rigAim(R,B.aL,B.eL,.18,-.85,.42);rigAim(R,B.eL,B.hL,-.05,-.2+k,1);rigAim(R,B.aR,B.eR,-.18,-.85,.42);rigAim(R,B.eR,B.hR,.05,-.2-k,1);return}
+ const a=mode==="walk"?Math.sin(t)*.42:0,ab=Math.max(0,-Math.sin(t))*.5,bb=Math.max(0,Math.sin(t))*.5;
+ rigAim(R,B.uL,B.lL,.04,-Math.cos(a),Math.sin(a));rigAim(R,B.lL,B.fL,0,-Math.cos(a-ab),Math.sin(a-ab));
+ rigAim(R,B.uR,B.lR,-.04,-Math.cos(-a),Math.sin(-a));rigAim(R,B.lR,B.fR,0,-Math.cos(-a-bb),Math.sin(-a-bb));
+ const s=a*.75;rigAim(R,B.aL,B.eL,.16,-Math.cos(-s),Math.sin(-s));rigAim(R,B.eL,B.hL,.08,-.92,.25+Math.max(0,-s));rigAim(R,B.aR,B.eR,-.16,-Math.cos(s),Math.sin(s));rigAim(R,B.eR,B.hR,-.08,-.92,.25+Math.max(0,s))}
+function rigPerson(e,i,seated,opt){const pool=RIGS[e.g==="f"?"f":"m"].length?RIGS[e.g==="f"?"f":"m"]:RIGS.m.concat(RIGS.f),T=pool[(i*7+(e.name||"").length)%pool.length];
+ const p=new THREE.Group(),inner=new THREE.Group(),m=THREE.SkeletonUtils.clone(T.scene);inner.rotation.y=Math.PI;inner.add(m);p.add(inner);
+ const k=T.k*(opt&&opt.big?1.06:1);m.scale.multiplyScalar(k);m.position.y=-T.minY*k;m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=false;o.frustumCulled=false}});
+ const B={};m.traverse(o=>{if(!o.isBone)return;for(const key in RIGBONES)if(!B[key]&&RIGBONES[key].test(o.name))B[key]=o});
+ const R={inner,b:B,m};p.updateMatrixWorld(true);
+ if(seated){const hy0=B.hip?B.hip.getWorldPosition(new THREE.Vector3()).y:0.95;rigPose(R,"sit");p.updateMatrixWorld(true);const hy1=B.hip?B.hip.getWorldPosition(new THREE.Vector3()).y:hy0;m.position.y+=.56-hy1}
+ else rigPose(R,"stand");
+ const d=()=>new THREE.Object3D();p.userData={legs:[],arms:[d(),d()],hd:d(),rig:R,seated:!!seated};return p}
+function rigTick(p,moving,t,off){const R=p.userData.rig;if(!R)return false;if(p.userData.seated)return true;if(moving||R.w){rigPose(R,moving?"walk":"stand",t*9+off);R.w=moving}return true}
+
 function build3D(){
  if(!window.THREE){$("load3d").textContent="ما قدر يحمّل المبنى، بس كل إشي تاني شغّال من الأزرار.";return}
  const coarse=matchMedia("(pointer:coarse)").matches,rm=matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -948,7 +981,7 @@ function build3D(){
  // ---------- people ----------
  const SKIN=[0xd9a77f,0xc28e6a,0xe5b893,0xb07d5b,0xf0c8a5],HAIR=[0x1a1512,0x3a2618,0x2a1d16,0x5a3a22],HJ=[0x2b2f38,0x6e4a5a,0x3a5a7a,0xb08a6a,0x5a6a5a,0x8a3a4a];
  const SUIT=[0x22252b,0x2e3440,0x3a2e2a];
- function person(e,i,seated,top,opt={}){const p=new THREE.Group(),f=e.g==="f",sk=SKIN[i%5],legs=[],arms=[];
+ function person(e,i,seated,top,opt={}){if(RIGS.ready&&!opt.proc)return rigPerson(e,i,seated,opt);const p=new THREE.Group(),f=e.g==="f",sk=SKIN[i%5],legs=[],arms=[];
   const exec=opt.exec,pants=exec?SUIT[i%3]:[0x2b2f38,0x3b4252,0x4a3f35,0x1f2a3a,0x5a4632][i%5],jk=exec?SUIT[i%3]:top,sole=0xf2f2f2,shoe=exec?0x161210:[0xffffff,0x1d1d1d,0xc8442e,0x2c5a9a][i%4];
   const sw=f?.92:1.1;
   const LT=(k,pts)=>geo(k,()=>new THREE.LatheGeometry(pts.map(a=>new THREE.Vector2(a[0],a[1])),CS));
@@ -1124,7 +1157,7 @@ function build3D(){
 
  // ================= merge static geometry (speed on phones) =================
  function flatten(root,skip){root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),by=new Map();
-  root.traverse(o=>{if(!o.isMesh||o.userData.id||!o.material.visible||!o.geometry.index)return;let a=o.parent;while(a&&a!==root){if(skip&&skip.has(a))return;a=a.parent}if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(o)});
+  root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||o.userData.id||!o.material.visible||!o.geometry.index)return;let a=o.parent;while(a&&a!==root){if(skip&&skip.has(a))return;a=a.parent}if(!by.has(o.material))by.set(o.material,[]);by.get(o.material).push(o)});
   const m=new THREE.Matrix4(),nm=new THREE.Matrix3(),v=new THREE.Vector3();
   by.forEach((list,mat)=>{let nv=0,ni=0;list.forEach(o=>{nv+=o.geometry.attributes.position.count;ni+=o.geometry.index.count});
    const pos=new Float32Array(nv*3),nor=new Float32Array(nv*3),uv=new Float32Array(nv*2),idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);let vo=0,io=0;
@@ -1135,7 +1168,7 @@ function build3D(){
    const mm=new THREE.Mesh(g,mat);mm.castShadow=mm.receiveShadow=!coarse;root.add(mm)})}
  const SUPID=["reem","khaled","haitham","mansour"];
  FL.forEach((F,f)=>{F.g.updateMatrixWorld(true);const skip=new Set([lightsAll[f]]);F.staffG=new THREE.Group();F.g.add(F.staffG);F.g.updateMatrixWorld(true);
-  F.people.forEach(o=>{if(!o.p)return;if(!o.big&&!SUPID.includes(o.e.id)){F.staffG.attach(o.p);o.p=null}else{skip.add(o.p);o.still=true}});
+  F.people.forEach(o=>{if(!o.p)return;if(!o.big&&!SUPID.includes(o.e.id)&&!o.p.userData.rig){F.staffG.attach(o.p);o.p=null}else{skip.add(o.p);o.still=true}});
   if(f===0)recep.forEach(p=>skip.add(p));skip.add(F.staffG);
   flatten(F.g,skip);flatten(lightsAll[f]);flatten(F.staffG);F.people.forEach(o=>{if(o.p)flatten(o.p)})});
 
@@ -1195,7 +1228,7 @@ function build3D(){
  const ro=new ResizeObserver(resize);ro.observe(stage);resize();
  function status(){FL.forEach(F=>F.people.forEach(o=>{o.st=empStatus(o.e.id);o.scr.material.emissive.setHex(o.st==="w"?0xff6a3d:o.st==="f"?0x1f9d6b:0x2a5fb0)}));hud()}
  const v3=new THREE.Vector3(),tp=new THREE.Vector3();let raf=0;
- function anim(p,moving,t,off){const sw=moving&&!rm?Math.sin(t*9+off)*.5:0;p.userData.legs.forEach((l,k)=>l.rotation.x=k?sw:-sw);p.userData.arms.forEach((a,k)=>a.rotation.x=k?-sw*.6:sw*.6)}
+ function anim(p,moving,t,off){if(rigTick(p,moving,t,off))return;const sw=moving&&!rm?Math.sin(t*9+off)*.5:0;p.userData.legs.forEach((l,k)=>l.rotation.x=k?sw:-sw);p.userData.arms.forEach((a,k)=>a.rotation.x=k?-sw*.6:sw*.6)}
  function follow(c,side,t,off){const s=side*1.15;tp.set(me.position.x+Math.cos(yaw)*s+Math.sin(yaw)*.4,0,me.position.z-Math.sin(yaw)*s+Math.cos(yaw)*.4);
   const dd=c.p.position.distanceTo(tp);if(dd>.05){const k=Math.min(1,(1/60)*3.4*60*.016*60/60*3);const nx=c.p.position.x+(tp.x-c.p.position.x)*.06,nz=c.p.position.z+(tp.z-c.p.position.z)*.06;if(free(nx,nz)||dd>3.5){c.p.position.x=nx;c.p.position.z=nz}}
   const df=yaw-c.p.rotation.y;c.p.rotation.y+=Math.atan2(Math.sin(df),Math.cos(df))*.08;anim(c.p,dd>.15,t,off)}
@@ -1254,7 +1287,7 @@ function build3D(){
   toOffice(){goFloor(1,-1,-6,Math.PI/2)}};
  showFloor(0);setWalk(true);status();loop();setTimeout(greet,900);
 }
-try{build3D()}catch(e){console.error(e);const l=$("load3d");if(l)l.textContent="ما قدر يحمّل المبنى، بس كل إشي تاني شغّال من الأزرار."}
+(async()=>{try{const l=$("load3d");if(l)l.textContent="عم يحمّل الموظفين…";await Promise.race([loadRigs(),new Promise(r=>setTimeout(r,15000))])}catch(e){console.warn(e)}try{build3D()}catch(e){console.error(e);const l=$("load3d");if(l)l.textContent="ما قدر يحمّل المبنى، بس كل إشي تاني شغّال من الأزرار."}})();
 addEventListener("claude:export",e=>e.detail.setRows("#board",Object.values(TASKS).map(t=>({"المهمة":t.title,"الموظف":BY[t.who]?.name||"","الحالة":ST[t.st],"الأولوية":PRI[t.pri],"النتيجة":t.res}))));
 }
 </script>
