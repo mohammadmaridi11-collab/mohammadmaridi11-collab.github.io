@@ -864,7 +864,7 @@ fillSet();renderStaff();renderBoard();drawBell();drawPast();drawLife();drawRep()
 const RIGS={ready:false,m:[],f:[]},PROPS={};
 const RIGBONES={uL:/^(upperleg_l|CC_Base_L_Thigh_\d+|mixamorig\d*:?LeftUpLeg(_\d+)?)$/,lL:/^(lowerleg_l|CC_Base_L_Calf_\d+|mixamorig\d*:?LeftLeg(_\d+)?)$/,fL:/^(foot_l|CC_Base_L_Foot_\d+|mixamorig\d*:?LeftFoot(_\d+)?)$/,uR:/^(upperleg_r|CC_Base_R_Thigh_\d+|mixamorig\d*:?RightUpLeg(_\d+)?)$/,lR:/^(lowerleg_r|CC_Base_R_Calf_\d+|mixamorig\d*:?RightLeg(_\d+)?)$/,fR:/^(foot_r|CC_Base_R_Foot_\d+|mixamorig\d*:?RightFoot(_\d+)?)$/,
  aL:/^(upperarm_l|CC_Base_L_Upperarm_\d+|mixamorig\d*:?LeftArm(_\d+)?)$/,eL:/^(lowerarm_l|CC_Base_L_Forearm_\d+|mixamorig\d*:?LeftForeArm(_\d+)?)$/,hL:/^(hand_l|CC_Base_L_Hand_\d+|mixamorig\d*:?LeftHand(_\d+)?)$/,aR:/^(upperarm_r|CC_Base_R_Upperarm_\d+|mixamorig\d*:?RightArm(_\d+)?)$/,eR:/^(lowerarm_r|CC_Base_R_Forearm_\d+|mixamorig\d*:?RightForeArm(_\d+)?)$/,hR:/^(hand_r|CC_Base_R_Hand_\d+|mixamorig\d*:?RightHand(_\d+)?)$/,hip:/^(hip|CC_Base_Hip_\d+|mixamorig\d*:?Hips(_\d+)?)$/};
-async function loadRigs(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader(),get=u=>new Promise((ok,no)=>L.load(u,ok,undefined,no));
+async function loadRigs(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader(),PR={},show=()=>{const l=$("load3d");if(!l)return;let a=0,b=0;for(const k in PR){a+=PR[k][0];b+=PR[k][1]||0}l.textContent="عم يحمّل الموظفين… "+(b?Math.min(99,Math.round(a/b*100)):0)+"%"},get=u=>new Promise((ok,no)=>L.load(u,ok,e=>{PR[u]=[e.loaded,e.total];show()},no));
  const list=[["m","chars/eric.glb",1.8],["m","chars/wong.glb",1.82],["f","chars/carla.glb",1.7],["f","chars/claudia.glb",1.68],["f","chars/girl.glb",1.68]];
  const res=await Promise.all(list.map(([g,u,h])=>get(u).then(gl=>({g,gl,h})).catch(()=>null)));
  res.forEach(r=>{if(!r)return;const s=r.gl.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3());
@@ -1288,7 +1288,7 @@ function build3D(){
   toOffice(){goFloor(1,-1,-6,Math.PI/2)}};
  showFloor(0);setWalk(true);status();loop();setTimeout(greet,900);
 }
-(async()=>{try{const l=$("load3d");if(l)l.textContent="عم يحمّل الموظفين…";await Promise.race([loadRigs(),new Promise(r=>setTimeout(r,15000))])}catch(e){console.warn(e)}try{build3D()}catch(e){console.error(e);const l=$("load3d");if(l)l.textContent="ما قدر يحمّل المبنى، بس كل إشي تاني شغّال من الأزرار."}})();
+(async()=>{try{const l=$("load3d");if(l)l.textContent="عم يحمّل الموظفين…";await Promise.race([loadRigs(),new Promise(r=>setTimeout(r,90000))])}catch(e){console.warn(e)}try{build3D()}catch(e){console.error(e);const l=$("load3d");if(l)l.textContent="ما قدر يحمّل المبنى، بس كل إشي تاني شغّال من الأزرار."}})();
 addEventListener("claude:export",e=>e.detail.setRows("#board",Object.values(TASKS).map(t=>({"المهمة":t.title,"الموظف":BY[t.who]?.name||"","الحالة":ST[t.st],"الأولوية":PRI[t.pri],"النتيجة":t.res}))));
 }
 </script>
