@@ -861,7 +861,7 @@ fillSet();renderStaff();renderBoard();drawBell();drawPast();drawLife();drawRep()
 
 /* ================= 3D office ================= */
 /* ===== real 3D characters (rigged GLB) ===== */
-const RIGS={ready:false,m:[],f:[]};
+const RIGS={ready:false,m:[],f:[]},PROPS={};
 const RIGBONES={uL:/^(upperleg_l|CC_Base_L_Thigh_\d+)$/,lL:/^(lowerleg_l|CC_Base_L_Calf_\d+)$/,fL:/^(foot_l|CC_Base_L_Foot_\d+)$/,uR:/^(upperleg_r|CC_Base_R_Thigh_\d+)$/,lR:/^(lowerleg_r|CC_Base_R_Calf_\d+)$/,fR:/^(foot_r|CC_Base_R_Foot_\d+)$/,
  aL:/^(upperarm_l|CC_Base_L_Upperarm_\d+)$/,eL:/^(lowerarm_l|CC_Base_L_Forearm_\d+)$/,hL:/^(hand_l|CC_Base_L_Hand_\d+)$/,aR:/^(upperarm_r|CC_Base_R_Upperarm_\d+)$/,eR:/^(lowerarm_r|CC_Base_R_Forearm_\d+)$/,hR:/^(hand_r|CC_Base_R_Hand_\d+)$/,hip:/^(hip|CC_Base_Hip_\d+)$/};
 async function loadRigs(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader(),get=u=>new Promise((ok,no)=>L.load(u,ok,undefined,no));
@@ -869,7 +869,8 @@ async function loadRigs(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;cons
  const res=await Promise.all(list.map(([g,u,h])=>get(u).then(gl=>({g,gl,h})).catch(()=>null)));
  res.forEach(r=>{if(!r)return;const s=r.gl.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3());
   const k=r.h/Math.max(sz.y,sz.z);s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){o.material.side=THREE.FrontSide}}});RIGS[r.g].push({scene:s,k,minY:b.min.y,up:sz.z>sz.y})});
- RIGS.ready=RIGS.m.length+RIGS.f.length>0}
+ RIGS.ready=RIGS.m.length+RIGS.f.length>0;
+ try{const c=await get("chars/chair.glb");const s=c.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3()),ctr=b.getCenter(new THREE.Vector3());const k=1.15/sz.y;const w=new THREE.Group();s.position.set(-ctr.x,-b.min.y,-ctr.z);w.add(s);w.scale.setScalar(k);w.updateMatrixWorld(true);PROPS.chair=w}catch(e){}}
 const _v1=new THREE.Vector3(),_v2=new THREE.Vector3(),_q1=new THREE.Quaternion(),_q2=new THREE.Quaternion(),_q3=new THREE.Quaternion(),_q4=new THREE.Quaternion();
 function rigAim(R,b,c,dx,dy,dz){if(!b||!c)return;b.updateWorldMatrix(true,true);const bp=b.getWorldPosition(_v1),cur=c.getWorldPosition(_v2).sub(bp).normalize();
  const dir=new THREE.Vector3(dx,dy,dz).normalize().applyQuaternion(R.inner.getWorldQuaternion(_q4));_q1.setFromUnitVectors(cur,dir);
@@ -1027,7 +1028,7 @@ function build3D(){
    const q=sph(.12,c,0,.17,-.1,hd,1.35,.6,1);q.rotation.x=-.4;if(i%2)sph(.08,c,.09,.2,-.06,hd,1.2,.7,1);}
   p.userData={legs,arms,hd};return p}
  // ---------- furniture ----------
- function officeChair(x,z,ry,exec,p){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;(p||P).add(g);
+ function officeChair(x,z,ry,exec,p){if(PROPS.chair){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;(p||P).add(g);const c=PROPS.chair.clone(true);c.rotation.y=Math.PI;if(exec)c.scale.multiplyScalar(1.12);g.add(c);return g}const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=ry;(p||P).add(g);
   for(let k=0;k<5;k++){const a=k/5*Math.PI*2;const leg=box(.34,.04,.05,CHROME,Math.cos(a)*.17,.07,Math.sin(a)*.17,g);leg.rotation.y=-a;sph(.045,0x111111,Math.cos(a)*.33,.04,Math.sin(a)*.33,g)}
   cyl(.035,.035,.34,CHROME,0,.26,0,g,10);const seat=box(.56,.1,.54,LEATHER,0,.46,0,g);box(.5,.04,.48,exec?0x2a2a2a:0x202530,0,.52,0,g);
   const bk=box(.52,exec?.95:.66,.07,exec?LEATHER:0x1c2128,0,exec?1.03:.88,.3,g);bk.rotation.x=-.12;if(!exec){box(.46,.5,.02,0x3a4250,0,.88,.26,g).rotation.x=-.12}
