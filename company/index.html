@@ -862,10 +862,10 @@ fillSet();renderStaff();renderBoard();drawBell();drawPast();drawLife();drawRep()
 /* ================= 3D office ================= */
 /* ===== real 3D characters (rigged GLB) ===== */
 const RIGS={ready:false,m:[],f:[]},PROPS={};
-const RIGBONES={uL:/^(upperleg_l|CC_Base_L_Thigh_\d+)$/,lL:/^(lowerleg_l|CC_Base_L_Calf_\d+)$/,fL:/^(foot_l|CC_Base_L_Foot_\d+)$/,uR:/^(upperleg_r|CC_Base_R_Thigh_\d+)$/,lR:/^(lowerleg_r|CC_Base_R_Calf_\d+)$/,fR:/^(foot_r|CC_Base_R_Foot_\d+)$/,
- aL:/^(upperarm_l|CC_Base_L_Upperarm_\d+)$/,eL:/^(lowerarm_l|CC_Base_L_Forearm_\d+)$/,hL:/^(hand_l|CC_Base_L_Hand_\d+)$/,aR:/^(upperarm_r|CC_Base_R_Upperarm_\d+)$/,eR:/^(lowerarm_r|CC_Base_R_Forearm_\d+)$/,hR:/^(hand_r|CC_Base_R_Hand_\d+)$/,hip:/^(hip|CC_Base_Hip_\d+)$/};
+const RIGBONES={uL:/^(upperleg_l|CC_Base_L_Thigh_\d+|mixamorig\d*:?LeftUpLeg(_\d+)?)$/,lL:/^(lowerleg_l|CC_Base_L_Calf_\d+|mixamorig\d*:?LeftLeg(_\d+)?)$/,fL:/^(foot_l|CC_Base_L_Foot_\d+|mixamorig\d*:?LeftFoot(_\d+)?)$/,uR:/^(upperleg_r|CC_Base_R_Thigh_\d+|mixamorig\d*:?RightUpLeg(_\d+)?)$/,lR:/^(lowerleg_r|CC_Base_R_Calf_\d+|mixamorig\d*:?RightLeg(_\d+)?)$/,fR:/^(foot_r|CC_Base_R_Foot_\d+|mixamorig\d*:?RightFoot(_\d+)?)$/,
+ aL:/^(upperarm_l|CC_Base_L_Upperarm_\d+|mixamorig\d*:?LeftArm(_\d+)?)$/,eL:/^(lowerarm_l|CC_Base_L_Forearm_\d+|mixamorig\d*:?LeftForeArm(_\d+)?)$/,hL:/^(hand_l|CC_Base_L_Hand_\d+|mixamorig\d*:?LeftHand(_\d+)?)$/,aR:/^(upperarm_r|CC_Base_R_Upperarm_\d+|mixamorig\d*:?RightArm(_\d+)?)$/,eR:/^(lowerarm_r|CC_Base_R_Forearm_\d+|mixamorig\d*:?RightForeArm(_\d+)?)$/,hR:/^(hand_r|CC_Base_R_Hand_\d+|mixamorig\d*:?RightHand(_\d+)?)$/,hip:/^(hip|CC_Base_Hip_\d+|mixamorig\d*:?Hips(_\d+)?)$/};
 async function loadRigs(){if(!THREE.GLTFLoader||!THREE.SkeletonUtils)return;const L=new THREE.GLTFLoader(),get=u=>new Promise((ok,no)=>L.load(u,ok,undefined,no));
- const list=[["m","chars/eric.glb",1.8],["m","chars/wong.glb",1.82],["f","chars/carla.glb",1.7],["f","chars/claudia.glb",1.68]];
+ const list=[["m","chars/eric.glb",1.8],["m","chars/wong.glb",1.82],["f","chars/carla.glb",1.7],["f","chars/claudia.glb",1.68],["f","chars/girl.glb",1.68]];
  const res=await Promise.all(list.map(([g,u,h])=>get(u).then(gl=>({g,gl,h})).catch(()=>null)));
  res.forEach(r=>{if(!r)return;const s=r.gl.scene;s.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(s),sz=b.getSize(new THREE.Vector3());
   const k=r.h/Math.max(sz.y,sz.z);s.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material){o.material.side=THREE.FrontSide}}});RIGS[r.g].push({scene:s,k,minY:b.min.y,up:sz.z>sz.y})});
